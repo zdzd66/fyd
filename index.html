@@ -1203,7 +1203,9 @@ h1 .wish { color: #fff7e8; }
   var loader = document.getElementById('loader');
   var hintEl = document.getElementById('hint');
   var hintText = document.getElementById('hint-text');
-  var HINT_DEFAULT = '拖动旋转 · 缩放 · 点击许愿';
+  var COARSE = false;
+  try { COARSE = window.matchMedia('(pointer: coarse)').matches; } catch (e) {}
+  var HINT_DEFAULT = COARSE ? '单指旋转 · 双指缩放 · 点击许愿' : '拖动旋转 · 滚轮缩放 · 点击许愿';
 
   function showFallback() {
     if (loader) loader.classList.add('hidden');
@@ -1240,6 +1242,7 @@ h1 .wish { color: #fff7e8; }
   var FOV = 38;
   var reduceMotion = false;
   try { reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  if (hintText) hintText.textContent = HINT_DEFAULT;
 
   function mulberry32(seed) {
     var a = seed >>> 0;
@@ -1256,10 +1259,6 @@ h1 .wish { color: #fff7e8; }
   }
   function lin(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
   function linRGB(r, g, b) { return new THREE.Color().setRGB(r, g, b); }
-  function lerpAngle(a, b, t) {
-    var d = ((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI;
-    return a + d * t;
-  }
 
   // HDR render target detection (for nicer bloom + filmic grade)
   var canHDR = false;
@@ -1275,7 +1274,7 @@ h1 .wish { color: #fff7e8; }
   renderer.outputEncoding = THREE.LinearEncoding;
 
   var scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(lin('#06121b'), 0.0135);
+  scene.fog = new THREE.FogExp2(lin('#0b2c36'), 0.0155);
 
   var camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 320);
   scene.add(camera);
@@ -1345,9 +1344,9 @@ h1 .wish { color: #fff7e8; }
 
     ray(0, 252, 14, 0.95, '255,245,224');
     ray(Math.PI, 252, 14, 0.95, '255,245,224');
-    ray(Math.PI / 2, 218, 12, 0.9, '255,238,204');
-    ray(-Math.PI / 2, 218, 12, 0.9, '255,238,204');
-    for (var k = 0; k < 4; k++) ray(Math.PI / 4 + k * Math.PI / 2, 94, 5.5, 0.48, '255,222,172');
+    ray(Math.PI / 2, 156, 12, 0.9, '255,238,204');
+    ray(-Math.PI / 2, 156, 12, 0.9, '255,238,204');
+    for (var k = 0; k < 4; k++) ray(Math.PI / 4 + k * Math.PI / 2, 82, 5.5, 0.48, '255,222,172');
     for (var m = 0; m < 8; m++) ray(m * Math.PI / 4 + 0.39, 52, 2.6, 0.28, '255,240,212');
 
     var tex = new THREE.CanvasTexture(cv);
@@ -1439,10 +1438,6 @@ h1 .wish { color: #fff7e8; }
       }
     }
 
-    function seedOffset(ox) {
-      return ox;
-    }
-
     seeds.forEach(function (s) {
       for (var w = -1; w <= 1; w++) {
         var sx = s.x + w * S;
@@ -1514,8 +1509,7 @@ h1 .wish { color: #fff7e8; }
     pineMid: lin('#1d6e4b'),
     pineBright: lin('#4fae71'),
     pineTip: lin('#bdd873'),
-    pineCool: lin('#0e595b'),
-    needleWhite: new THREE.Color(1, 1, 1)
+    pineCool: lin('#0e595b')
   };
 
   // ---------------------------------------------------------------------------
@@ -1752,12 +1746,12 @@ h1 .wish { color: #fff7e8; }
   berryLight.position.set(0.35, 3.35, 2.75);
   scene.add(berryLight);
 
-  var snowWarmLight = new THREE.PointLight(lin('#ffad5e'), 0.62, 6.5, 1.5);
-  snowWarmLight.position.set(-0.45, 0.95, 1.95);
+  var snowWarmLight = new THREE.PointLight(lin('#ffad5e'), 0.95, 6.2, 1.6);
+  snowWarmLight.position.set(-0.35, 0.85, 2.05);
   scene.add(snowWarmLight);
 
-  var snowCoolLight = new THREE.PointLight(lin('#58e0d2'), 0.42, 6.5, 1.5);
-  snowCoolLight.position.set(-2.5, 1.25, 1.0);
+  var snowCoolLight = new THREE.PointLight(lin('#58e0d2'), 0.55, 6.0, 1.6);
+  snowCoolLight.position.set(-2.3, 1.15, 1.25);
   scene.add(snowCoolLight);
 
   // ---------------------------------------------------------------------------
@@ -1775,15 +1769,15 @@ h1 .wish { color: #fff7e8; }
   }
 
   (function buildGround() {
-    var RMAX = 26;
-    var RINGS = 86, SEG = 108;
+    var RMAX = 40;
+    var RINGS = 92, SEG = 108;
     var counts = (RINGS + 1) * (SEG + 1);
     var pos = new Float32Array(counts * 3);
     var col = new Float32Array(counts * 3);
     var idx = [];
     var cInner = lin('#2a4054');
     var cMid = lin('#102331');
-    var cFar = lin('#030b13');
+    var cFar = lin('#1a4649');
     var cWarm = lin('#5d6f78');
     var tmp = new THREE.Color();
 
@@ -1801,7 +1795,7 @@ h1 .wish { color: #fff7e8; }
           tmp.copy(cMid).lerp(cInner, k * 0.95);
           tmp.lerp(cWarm, 0.16 * Math.exp(-Math.pow((r - 1.8) / 1.8, 2)));
         } else {
-          tmp.copy(cMid).lerp(cFar, smoothstep(5.2, 10.8, r));
+          tmp.copy(cMid).lerp(cFar, smoothstep(5.2, 11.8, r));
         }
         // gentle tonal variation so the snowpack feels sculpted
         var n = 0.90 + 0.10 * Math.sin(x * 1.6 + Math.sin(z * 0.6) * 1.7) * Math.cos(z * 1.1);
@@ -1821,11 +1815,9 @@ h1 .wish { color: #fff7e8; }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    var mat = new THREE.MeshStandardMaterial({
+    var mat = new THREE.MeshLambertMaterial({
       color: 0xffffff,
-      vertexColors: true,
-      roughness: 0.84,
-      metalness: 0.02
+      vertexColors: true
     });
     var mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
@@ -1917,6 +1909,62 @@ h1 .wish { color: #fff7e8; }
       mists.push(sp);
     }
     groundMist = mists;
+  })();
+
+  // ---------------------------------------------------------------------------
+  // Distant pine forest ringing the clearing (outside the camera's orbit)
+  // ---------------------------------------------------------------------------
+  (function buildFarForest() {
+    var rng = mulberry32(0xF0A357);
+    var N = 96;
+    var pos = [], col = [], idx = [];
+    var cDark = lin('#071e27'), cMid = lin('#0d323d'), cTop = lin('#1a4d58');
+    var tmp = new THREE.Color();
+
+    for (var t = 0; t < N; t++) {
+      var ang = (t + 0.5) / N * TAU + (rng() - 0.5) * 0.075;
+      var rad = 29.0 + rng() * 8.0;
+      var cx = Math.cos(ang) * rad, cz = Math.sin(ang) * rad;
+      var by = snowHeight(cx, cz) - 0.18;
+      var h = 2.3 + rng() * 2.7;
+      var w = (0.60 + rng() * 0.25) * h;
+      var layers = 5;
+      var sides = 6;
+      for (var k = 0; k < layers; k++) {
+        var kf = k / (layers - 1);
+        var yb = by + h * (0.015 + k * 0.165);
+        var ch = h * 0.36;
+        var cr = w * (1.0 - k * 0.185);
+        var tip = pos.length / 3;
+        tmp.copy(cMid).lerp(cTop, 0.30 + 0.50 * kf);
+        pos.push(cx, yb + ch, cz);
+        col.push(tmp.r, tmp.g, tmp.b);
+        var startI = pos.length / 3;
+        for (var sidx = 0; sidx < sides; sidx++) {
+          var a = (sidx / sides) * TAU + ang + k * 0.62;
+          var rr = cr * (0.84 + rng() * 0.24);
+          pos.push(cx + Math.cos(a) * rr, yb + (rng() - 0.5) * 0.10, cz + Math.sin(a) * rr);
+          tmp.copy(cDark).lerp(cMid, 0.20 + 0.55 * kf + 0.10 * Math.sin(sidx * 2.1 + k));
+          col.push(tmp.r, tmp.g, tmp.b);
+        }
+        for (var sj = 0; sj < sides; sj++) {
+          var n0 = startI + sj;
+          var n1 = startI + ((sj + 1) % sides);
+          idx.push(tip, n1, n0);
+        }
+      }
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    var mat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+    var mesh = new THREE.Mesh(geo, mat);
+    mesh.frustumCulled = false;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    scene.add(mesh);
   })();
 
   // ---------------------------------------------------------------------------
@@ -2232,7 +2280,7 @@ h1 .wish { color: #fff7e8; }
       var baseCol = pickLight();
       var phase = rng() * TAU;
       var speed = 0.9 + rng() * 2.0;
-      var size = 0.72 + rng() * 0.42;
+      var size = 0.82 + rng() * 0.42;
       var bright = 1.0 + rng() * 0.26;
 
       tmpV.y -= 0.015;
@@ -2246,7 +2294,7 @@ h1 .wish { color: #fff7e8; }
       hCol.push(cc.r, cc.g, cc.b);
       hPhase.push(phase);
       hSpeed.push(speed);
-      hSize.push(0.30 + rng() * 0.24);
+      hSize.push(0.36 + rng() * 0.26);
 
       if (i % 8 === 3) {
         var gl = new THREE.Sprite(GLINT_MAT);
@@ -2291,7 +2339,7 @@ h1 .wish { color: #fff7e8; }
         '  if (d > 1.0) discard;',
         '  float halo = pow(1.0 - d, 2.7);',
         '  float core = smoothstep(0.22, 0.0, d);',
-        '  gl_FragColor = vec4(vColor * (halo * 0.46 + core * 0.62) * vTw, 1.0);',
+        '  gl_FragColor = vec4(vColor * (halo * 0.50 + core * 0.68) * vTw, 1.0);',
         '}'
       ].join('\n')
     });
@@ -2418,7 +2466,6 @@ h1 .wish { color: #fff7e8; }
       treeGroup.add(ornament);
 
       // hanger: a fine golden cord rising from the stem into the branches above
-      var topT = clamp((S.y + 1.15 * d.s - BASE_Y) / TREE_H, 0, 1);
       var rE = envRadiusAtY(S.y + 1.05 * d.s) * 0.60;
       var p0 = S.clone();
       var p1 = new THREE.Vector3(sinA * (rC * 0.86 + rE * 0.14), S.y + 0.44 * d.s, cosA * (rC * 0.86 + rE * 0.14));
@@ -2566,7 +2613,7 @@ h1 .wish { color: #fff7e8; }
       transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending,
       depthWrite: false, depthTest: false, fog: false
     }));
-    starFlareA.scale.set(6.8, 5.6, 1);
+    starFlareA.scale.set(6.8, 5.3, 1);
     starFlareA.renderOrder = 9;
     starPivot.add(starFlareA);
 
@@ -2644,7 +2691,7 @@ h1 .wish { color: #fff7e8; }
   // Wish burst
   // ---------------------------------------------------------------------------
   var wish = (function () {
-    var MAX = 190;
+    var MAX = 240;
     var list = [];
     var pos = new Float32Array(MAX * 3);
     var col = new Float32Array(MAX * 3);
@@ -2718,21 +2765,22 @@ h1 .wish { color: #fff7e8; }
     var flash = 0;
 
     function trigger() {
-      for (var i = 0; i < 104; i++) {
+      // a little shower of wishing stars spills out of the topper and drifts down around the tree
+      for (var i = 0; i < 136; i++) {
         if (list.length >= MAX) list.shift();
         var az = wr() * TAU;
-        var cy = -0.30 + wr() * 1.22;
+        var cy = -0.62 + wr() * 1.38;
         var sy = Math.sqrt(Math.max(0, 1 - cy * cy));
         var dx = Math.cos(az) * sy, dz = Math.sin(az) * sy;
-        var sp = 0.9 + Math.pow(wr(), 1.35) * 4.4;
+        var sp = 0.65 + Math.pow(wr(), 1.25) * 3.45;
         var c = pickColor();
-        var life = 1.25 + wr() * 1.75;
+        var life = 1.55 + wr() * 1.55;
         list.push({
-          x: STAR_POS.x + dx * 0.16, y: STAR_POS.y + cy * 0.16 + 0.05, z: STAR_POS.z + dz * 0.16,
-          vx: dx * sp, vy: cy * sp + 0.65, vz: dz * sp,
-          age: 0, life: life, size: 0.065 + Math.pow(wr(), 2.0) * 0.17,
+          x: STAR_POS.x + dx * 0.18, y: STAR_POS.y + cy * 0.18 + 0.06, z: STAR_POS.z + dz * 0.18,
+          vx: dx * sp, vy: cy * sp * 0.88 + 0.28, vz: dz * sp,
+          age: 0, life: life, size: 0.080 + Math.pow(wr(), 1.8) * 0.205,
           r: c.r, g: c.g, b: c.b, ph: wr() * TAU,
-          grav: 0.95 + wr() * 0.5, drag: 0.48 + wr() * 0.3
+          grav: 1.15 + wr() * 0.65, drag: 0.55 + wr() * 0.28
         });
       }
       burstT = 0;
@@ -2855,14 +2903,15 @@ h1 .wish { color: #fff7e8; }
   // ---------------------------------------------------------------------------
   // Camera, controls, layout
   // ---------------------------------------------------------------------------
-  var fitDist = 17.2, targetY = 4.65, curTargetY = 4.65;
-  var PHI_MIN = 0.88, PHI_MAX = 1.535;
-  var MIN_ZOOM = 0.80, MAX_ZOOM = 1.36;
+  var fitDist = 17.7, targetY = 4.68, curTargetY = 4.68;
+  var PHI_MIN = 0.93, PHI_MAX = 1.535;
+  var MIN_ZOOM = 0.90, MAX_ZOOM = 1.34;
   var orbit = {
     theta: 0.045, phi: 1.385, zoom: 1.0,
     thetaTarget: 0.045, phiTarget: 1.385, zoomTarget: 1.0
   };
   var spinV = 0, spinPhi = 0;
+  var lastInteract = -1e9;
   var camTarget = new THREE.Vector3(0, 4.5, 0);
 
   function getDPR() {
@@ -2875,10 +2924,10 @@ h1 .wish { color: #fff7e8; }
     var aspect = W / H;
     var vTan = Math.tan(THREE.MathUtils.degToRad(FOV * 0.5));
     var portrait = aspect < 0.82;
-    var halfW = portrait ? 3.42 : 3.58;
-    var halfH = 5.95;
+    var halfW = portrait ? 3.62 : 3.6;
+    var halfH = 6.1;
     fitDist = Math.max(halfH / vTan, halfW / (vTan * aspect));
-    targetY = portrait ? 5.36 : 4.65;
+    targetY = portrait ? 5.2 : 4.68;
   }
 
   function resize() {
@@ -2919,6 +2968,7 @@ h1 .wish { color: #fff7e8; }
     canvas.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      lastInteract = performance.now();
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 1) {
         drag = {
@@ -2943,8 +2993,9 @@ h1 .wish { color: #fff7e8; }
       if (pointers.size === 2 && pinch) {
         var arr = Array.from(pointers.values());
         var dist = Math.max(10, Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y));
-        orbit.zoomTarget = clamp(pinch.zoom * (dist / pinch.d), MIN_ZOOM, MAX_ZOOM);
+        orbit.zoomTarget = clamp(pinch.zoom * (pinch.d / dist), MIN_ZOOM, MAX_ZOOM);
         orbit.zoom = lerp(orbit.zoom, orbit.zoomTarget, 0.22);
+        lastInteract = performance.now();
         return;
       }
       if (drag && e.pointerId === drag.id) {
@@ -2955,11 +3006,12 @@ h1 .wish { color: #fff7e8; }
         }
         if (drag.moved) {
           var dTheta = -dx * 0.0056;
-          var dPhi = dy * 0.0040;
+          var dPhi = -dy * 0.0038;
           orbit.thetaTarget += dTheta;
           orbit.phiTarget = clamp(orbit.phiTarget + dPhi, PHI_MIN, PHI_MAX);
           drag.vTheta = lerp(drag.vTheta, dTheta / dtm, 0.32);
           drag.vPhi = lerp(drag.vPhi, dPhi / dtm, 0.32);
+          lastInteract = now;
         }
         drag.lastT = now;
       }
@@ -2984,8 +3036,9 @@ h1 .wish { color: #fff7e8; }
           triggerWish();
         } else {
           spinV = clamp(drag.vTheta * 0.40, -2.8, 2.8);
-          spinPhi = clamp(drag.vPhi * 0.30, -1.3, 1.3);
+          spinPhi = clamp(drag.vPhi * 0.30, -0.9, 0.9);
         }
+        lastInteract = performance.now();
         drag = null;
       }
     }
@@ -3000,6 +3053,7 @@ h1 .wish { color: #fff7e8; }
       e.preventDefault();
       var dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
       orbit.zoomTarget = clamp(orbit.zoomTarget * Math.exp(dy * 0.0011), MIN_ZOOM, MAX_ZOOM);
+      lastInteract = performance.now();
     }, { passive: false });
 
     canvas.addEventListener('dblclick', function (e) { e.preventDefault(); });
@@ -3042,6 +3096,8 @@ h1 .wish { color: #fff7e8; }
   window.addEventListener('orientationchange', function () { window.setTimeout(resize, 220); });
 
   var simTime = 0;
+  var treeRot = 0;
+  var autoSpin = 1;
   var lastNow = performance.now();
   var revealed = false;
   var introStart = performance.now();
@@ -3066,7 +3122,7 @@ h1 .wish { color: #fff7e8; }
     var flash = wish.getFlash();
 
     // gentle camera glide
-    if (!dragActive()) {
+    if (!canvas.classList.contains('dragging')) {
       orbit.thetaTarget += spinV * dt;
       orbit.phiTarget = clamp(orbit.phiTarget + spinPhi * dt, PHI_MIN, PHI_MAX);
       var damp = Math.exp(-dt * 2.8);
@@ -3078,9 +3134,14 @@ h1 .wish { color: #fff7e8; }
     orbit.zoom += (orbit.zoomTarget - orbit.zoom) * (1 - Math.exp(-dt * 6.2));
     updateCamera(dt, t);
 
-    // slow rotation of the whole tree (with a subtle ease-in at the very start)
+    // slow rotation of the whole tree; it politely pauses while the viewer is handling the scene
     var intro = smoothstep(0, 1.8, (now - introStart) / 1000);
-    treeGroup.rotation.y = 0.04 + t * 0.092 * (reduceMotion ? 0.25 : 1) * intro;
+    var handling = canvas.classList.contains('dragging') ||
+      (now - lastInteract < 1700) ||
+      Math.abs(spinV) > 0.035 || Math.abs(spinPhi) > 0.035;
+    autoSpin += ((handling ? 0 : 1) - autoSpin) * (1 - Math.exp(-dt * (handling ? 9.0 : 1.15)));
+    treeRot += dt * 0.092 * (reduceMotion ? 0.25 : 1) * intro * autoSpin;
+    treeGroup.rotation.y = 0.04 + treeRot;
 
     // star topper faces the camera with a gentle 3D wobble
     starPivot.position.copy(STAR_POS);
@@ -3094,7 +3155,7 @@ h1 .wish { color: #fff7e8; }
     starHalo.scale.setScalar(4.25 * (1 + 0.035 * Math.sin(t * 1.25) + flash * 0.16));
     starFlareA.material.opacity = 0.64 + 0.09 * Math.sin(t * 1.08 + 1.2) + flash * 0.20;
     starFlareA.material.rotation = 0.045 * Math.sin(t * 0.23);
-    starFlareA.scale.set(6.7 * (1 + flash * 0.22), 5.45 * (1 + flash * 0.15), 1);
+    starFlareA.scale.set(6.7 * (1 + flash * 0.22), 5.15 * (1 + flash * 0.15), 1);
     starFlareB.material.opacity = 0.25 + 0.06 * Math.sin(t * 1.38 + 2.2) + flash * 0.2;
     starFlareB.material.rotation = Math.PI / 4 + 0.06 * Math.sin(t * 0.31 + 1.0);
     starFlareB.scale.set(3.35 * (1 + flash * 0.2), 3.35 * (1 + flash * 0.2), 1);
@@ -3138,15 +3199,6 @@ h1 .wish { color: #fff7e8; }
     composer.render(dt);
     if (!revealed) reveal();
   }
-
-  // helper so update loop knows if a pointer is actively dragging (declared via closure below)
-  var dragActive = function () { return false; };
-  // wrap setupControls to expose its live drag state
-  (function exposeDragState() {
-    var origAdd = canvas.addEventListener;
-    // handled simply: track class on canvas
-    dragActive = function () { return canvas.classList.contains('dragging'); };
-  })();
 
   // first frame
   window.requestAnimationFrame(function (now) {
